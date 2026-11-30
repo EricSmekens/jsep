@@ -44,6 +44,24 @@ const { test } = QUnit;
 			}, assert);
 		}));
 
+		operators.forEach(op => test(`should reject invalid targets for ${op}`, (assert) => {
+			['1', 'true', 'null', '"text"', 'fn()', '(a + b)', '(a ? b : c)'].forEach(target => {
+				assert.throws(() => jsep(`${target} ${op} value`), /Invalid left-hand side in assignment/);
+			});
+		}));
+
+		test('should validate chained and nested assignment targets', (assert) => {
+			['a = 1 = b', 'a = fn() += b', '(a = b) = c', '[1] = values', '[a + b] = values', '[a] += values'].forEach(expr => {
+				assert.throws(() => jsep(expr), /Invalid left-hand side in assignment/);
+			});
+		});
+
+		test('should preserve array destructuring assignments', (assert) => {
+			['[a, b] = values', '[a = 1, , obj.b] = values', '[[a], b] = values'].forEach(expr => {
+				assert.equal(jsep(expr).type, 'AssignmentExpression');
+			});
+		});
+
 		test('should correctly parse chained assignment', (assert) => {
 			testParser('a = b = c = d', {
 				type: 'AssignmentExpression',

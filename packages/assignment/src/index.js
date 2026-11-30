@@ -68,20 +68,48 @@ const plugin = {
 				// Note: Binaries can be chained in a single expression to respect
 				// operator precedence (i.e. a = b = 1 + 2 + 3)
 				// Update all binary assignment nodes in the tree
-				updateBinariesToAssignments(env.node);
+				updateBinariesToAssignments(env.node, this);
 			}
 		});
 
-		function updateBinariesToAssignments(node) {
+		function isAssignmentTarget(node, allowPattern) {
+			if (updateNodeTypes.includes(node.type)) {
+				return true;
+			}
+			if (allowPattern) {
+				if (node.type === jsep.ARRAY_EXP) {
+					return node.elements.every(element => !element || isPatternElement(element));
+				}
+				if (node.type === 'ObjectExpression') {
+					return node.properties.every(property => isPatternElement(property.type === 'Property' ? property.value : property));
+				}
+			}
+			return false;
+		}
+
+		function isPatternElement(node) {
+			if (node.type === 'SpreadElement') {
+				return isAssignmentTarget(node.argument, true);
+			}
+			if (node.type === 'AssignmentExpression' && node.operator === '=') {
+				return isAssignmentTarget(node.left, true);
+			}
+			return isAssignmentTarget(node, true);
+		}
+
+		function updateBinariesToAssignments(node, parser) {
 			if (plugin.assignmentOperators.has(node.operator)) {
+				if (!isAssignmentTarget(node.left, node.operator === '=')) {
+					parser.throwError('Invalid left-hand side in assignment');
+				}
 				node.type = 'AssignmentExpression';
-				updateBinariesToAssignments(node.left);
-				updateBinariesToAssignments(node.right);
+				updateBinariesToAssignments(node.left, parser);
+				updateBinariesToAssignments(node.right, parser);
 			}
 			else if (!node.operator) {
 				Object.values(node).forEach((val) => {
 					if (val && typeof val === 'object') {
-						updateBinariesToAssignments(val);
+						updateBinariesToAssignments(val, parser);
 					}
 				});
 			}

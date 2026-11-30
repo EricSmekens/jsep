@@ -33,6 +33,18 @@ const { test } = QUnit;
 		});
 		qunit.after(resetJsepDefaults);
 
+		test('should reject invalid object assignment targets', (assert) => {
+			["{a: 'b'} = c", '{a: 1} = c', '{a: fn()} = c', '{a: {b: false}} = c', '{a: [1]} = c', '{a} += c', '{...fn()} = c'].forEach(expr => {
+				assert.throws(() => jsep(expr), /Invalid left-hand side in assignment/);
+			});
+		});
+
+		test('should preserve destructuring assignment targets', (assert) => {
+			['{a} = c', '{a: b} = c', '{a = 1} = c', '{a: b = 1} = c', '{a: {b}} = c', '{a: [b]} = c', '{[key]: obj.value} = c', '{a, ...rest} = c', '[a, ...rest] = c'].forEach(expr => {
+				assert.equal(jsep(expr).type, 'AssignmentExpression');
+			});
+		});
+
 		[
 			'a.find(() => true)',
 			'[1, 2].find(v => v === 2)',
