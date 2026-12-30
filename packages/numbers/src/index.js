@@ -11,6 +11,7 @@ export default {
 				const numType = this.expr.charAt(this.index + 1);
 				const ranges = getNumberCodeRanges.call(this, numType);
 				if (!ranges) {
+					gobbleBase10.call(this, env);
 					return;
 				}
 

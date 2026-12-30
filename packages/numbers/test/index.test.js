@@ -26,6 +26,9 @@ const { test } = QUnit;
 			['1E-2', 1e-2],
 			['1_234.567_89', 1234.56789],
 			['0.1', 0.1],
+			['0.1_2', 0.12],
+			['0.1e+1_0', 1e9],
+			['0e1_2', 0],
 			['.1', .1],
 		].forEach(([expr, value]) => test(`should parse the value correctly ${expr}`, (assert) => {
 			testParser(expr, { value }, assert);
