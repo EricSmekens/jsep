@@ -28,8 +28,19 @@ export default {
 					tail: closed,
 				});
 
+				const readTemplateChar = () => {
+					const ch = this.expr.charAt(++this.index);
+					if (ch !== '\r') {
+						return ch;
+					}
+					if (this.expr.charAt(this.index + 1) === '\n') {
+						this.index++;
+					}
+					return '\n';
+				};
+
 				while (this.index < length) {
-					let ch = this.expr.charAt(++this.index);
+					let ch = readTemplateChar();
 
 					if (ch === '`') {
 						this.index += 1;
@@ -58,10 +69,13 @@ export default {
 					else if (ch === '\\') {
 						// Check for all of the common escape codes
 						raw += ch;
-						ch = this.expr.charAt(++this.index);
+						ch = readTemplateChar();
 						raw += ch;
 
 						switch (ch) {
+							case '\n':
+							case '\u2028':
+							case '\u2029': break;
 							case 'n': cooked += '\n'; break;
 							case 'r': cooked += '\r'; break;
 							case 't': cooked += '\t'; break;

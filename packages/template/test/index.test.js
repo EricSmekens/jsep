@@ -324,6 +324,23 @@ const { test } = QUnit;
 			}, assert);
 		});
 
+		test('normalizes physical line breaks and handles template continuations', (assert) => {
+			['\r', '\r\n', '\n', '\u2028', '\u2029'].forEach((lineBreak) => {
+				const normalized = lineBreak[0] === '\r' ? '\n' : lineBreak;
+				const backtick = String.fromCharCode(96);
+				const literal = jsep(backtick + 'a' + lineBreak + 'b' + backtick);
+				const continued = jsep('tag' + backtick + 'a\\' + lineBreak + 'b' + backtick);
+				assert.deepEqual(literal.quasis[0].value, {
+					raw: 'a' + normalized + 'b',
+					cooked: 'a' + normalized + 'b',
+				});
+				assert.deepEqual(continued.quasi.quasis[0].value, {
+					raw: 'a\\' + normalized + 'b',
+					cooked: 'ab',
+				});
+			});
+		});
+
 		test('should handle cooked (escaped) chars', (assert) => {
 			testParser('`hi\\n\t`', {
 				type: 'TemplateLiteral',
